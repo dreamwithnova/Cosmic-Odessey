@@ -1,0 +1,999 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Starlight Wanderer: Cosmic Odyssey</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.2/p5.min.js"></script>
+  <style>
+    body { margin: 0; display: flex; justify-content: center; align-items: center; height: 100vh; background: #1a1a2e; }
+    canvas { border: 2px solid #fff; box-shadow: 0 0 20px rgba(255, 255, 255, 0.3); }
+  </style>
+</head>
+<body>
+<script>
+// Game states
+let gameState = 'menu'; // 'menu', 'levelSelect', 'playing', 'levelComplete', 'gameOver', 'highScores', 'settings'
+let currentLevel = 1;
+let maxLevel = 2;
+let score = 0;
+let highScores = JSON.parse(localStorage.getItem('highScores')) || [];
+let volume = 0.5; // Default volume (0 to 1)
+
+// Level data
+let levels = [
+  {
+    platforms: [
+      {x: 0, y: 560, width: 3000, height: 40, type: 'ground'},
+      {x: 200, y: 400, width: 150, height: 20, type: 'floating'},
+      {x: 400, y: 300, width: 200, height: 20, type: 'floating'},
+      {x: 600, y: 450, width: 100, height: 20, type: 'floating'},
+      {x: 800, y: 200, width: 150, height: 20, type: 'floating'},
+      {x: 1000, y: 350, width: 200, height: 20, type: 'floating'},
+      {x: 1200, y: 250, width: 150, height: 20, type: 'floating'},
+      {x: 1400, y: 400, width: 100, height: 20, type: 'floating'},
+      {x: 1600, y: 300, width: 200, height: 20, type: 'floating'},
+      {x: 1800, y: 450, width: 150, height: 20, type: 'floating'},
+      {x: 2000, y: 200, width: 150, height: 20, type: 'floating'},
+      {x: 2200, y: 350, width: 200, height: 20, type: 'floating'},
+      {x: 2400, y: 250, width: 150, height: 20, type: 'floating'},
+      {x: 2600, y: 400, width: 100, height: 20, type: 'floating'},
+      {x: 2800, y: 300, width: 200, height: 20, type: 'floating'}
+    ],
+    orbs: [
+      {x: 250, y: 380}, {x: 450, y: 280}, {x: 650, y: 430}, {x: 850, y: 180},
+      {x: 1050, y: 330}, {x: 1250, y: 230}, {x: 1450, y: 380}, {x: 1650, y: 280},
+      {x: 1850, y: 430}, {x: 2050, y: 180}, {x: 2250, y: 330}, {x: 2450, y: 230},
+      {x: 2650, y: 380}, {x: 2850, y: 280}, {x: 2950, y: 540}
+    ],
+    powerUps: [
+      {x: 500, y: 250, type: 'health'},
+      {x: 1100, y: 300, type: 'doubleJump'},
+      {x: 1700, y: 200, type: 'invincibility'},
+      {x: 2300, y: 300, type: 'health'},
+      {x: 2700, y: 250, type: 'doubleJump'}
+    ],
+    enemies: [
+      {type: 'warrior', x: 300, y: 400, speed: 1},
+      {type: 'warrior', x: 700, y: 300, speed: 0.8},
+      {type: 'warrior', x: 1100, y: 200, speed: 1.2},
+      {type: 'warrior', x: 1500, y: 350, speed: 1},
+      {type: 'warrior', x: 1900, y: 250, speed: 0.9},
+      {type: 'warrior', x: 2300, y: 400, speed: 1.1},
+      {type: 'warrior', x: 2700, y: 300, speed: 1},
+      {type: 'orb', x: 500, y: 200, speed: 1.5},
+      {type: 'orb', x: 900, y: 300, speed: 2},
+      {type: 'orb', x: 1300, y: 250, speed: 1.8}
+    ],
+    levelWidth: 3000
+  },
+  {
+    platforms: [
+      {x: 0, y: 560, width: 4000, height: 40, type: 'ground'},
+      {x: 300, y: 450, width: 200, height: 20, type: 'floating'},
+      {x: 600, y: 350, width: 150, height: 20, type: 'floating'},
+      {x: 900, y: 400, width: 200, height: 20, type: 'floating'},
+      {x: 1200, y: 250, width: 150, height: 20, type: 'floating'},
+      {x: 1500, y: 300, width: 200, height: 20, type: 'floating'},
+      {x: 1800, y: 400, width: 100, height: 20, type: 'floating'},
+      {x: 2100, y: 200, width: 150, height: 20, type: 'floating'},
+      {x: 2400, y: 350, width: 200, height: 20, type: 'floating'},
+      {x: 2700, y: 250, width: 150, height: 20, type: 'floating'},
+      {x: 3000, y: 400, width: 100, height: 20, type: 'floating'},
+      {x: 3300, y: 300, width: 200, height: 20, type: 'floating'},
+      {x: 3600, y: 450, width: 150, height: 20, type: 'floating'},
+      {x: 3800, y: 500, width: 200, height: 60, type: 'floating'}
+    ],
+    orbs: [
+      {x: 350, y: 430}, {x: 650, y: 330}, {x: 950, y: 380}, {x: 1250, y: 230},
+      {x: 1550, y: 280}, {x: 1850, y: 380}, {x: 2150, y: 180}, {x: 2450, y: 330},
+      {x: 2750, y: 230}, {x: 3050, y: 380}, {x: 3350, y: 280}, {x: 3650, y: 430},
+      {x: 3950, y: 540}
+    ],
+    powerUps: [
+      {x: 600, y: 300, type: 'health'},
+      {x: 1500, y: 250, type: 'doubleJump'},
+      {x: 2400, y: 300, type: 'invincibility'},
+      {x: 3300, y: 250, type: 'health'}
+    ],
+    enemies: [
+      {type: 'warrior', x: 400, y: 400, speed: 1.2},
+      {type: 'warrior', x: 800, y: 300, speed: 1},
+      {type: 'warrior', x: 1200, y: 200, speed: 1.3},
+      {type: 'warrior', x: 1600, y: 350, speed: 1.1},
+      {type: 'warrior', x: 2000, y: 250, speed: 0.9},
+      {type: 'warrior', x: 2400, y: 400, speed: 1.2},
+      {type: 'warrior', x: 2800, y: 300, speed: 1},
+      {type: 'warrior', x: 3200, y: 200, speed: 1.1},
+      {type: 'orb', x: 600, y: 200, speed: 2},
+      {type: 'orb', x: 1000, y: 300, speed: 1.8},
+      {type: 'orb', x: 1400, y: 250, speed: 2},
+      {type: 'orb', x: 1800, y: 200, speed: 1.5},
+      {type: 'orb', x: 2200, y: 300, speed: 1.7}
+    ],
+    boss: {x: 3800, y: 400, health: 100},
+    levelWidth: 4000
+  }
+];
+
+let player, platforms, orbs, powerUps, enemies, projectiles, stars, nebulae, planets, particles, endMarker, boss;
+let cameraX = 0;
+
+function setup() {
+  createCanvas(800, 600);
+  pixelDensity(1);
+  loadLevel(currentLevel);
+}
+
+function loadLevel(level) {
+  let levelData = levels[level - 1];
+  player = new Player();
+  platforms = levelData.platforms.map(p => new Platform(p.x, p.y, p.width, p.height, p.type));
+  orbs = levelData.orbs.map(o => new Orb(o.x, o.y));
+  powerUps = levelData.powerUps.map(p => new PowerUp(p.x, p.y, p.type));
+  enemies = levelData.enemies.map(e => e.type === 'warrior' ? new WarriorEnemy(e.x, e.y, e.speed) : new OrbEnemy(e.x, e.y, e.speed));
+  if (levelData.boss) {
+    boss = new Boss(levelData.boss.x, levelData.boss.y, levelData.boss.health);
+  } else {
+    boss = null;
+  }
+  endMarker = new EndMarker(levelData.levelWidth - 100, height - 140);
+  projectiles = [];
+  particles = [];
+  
+  stars = [];
+  for (let i = 0; i < 200; i++) {
+    stars.push({
+      x: random(levelData.levelWidth),
+      y: random(height),
+      size: random(1, 2),
+      brightness: random(100, 255),
+      layer: 1
+    });
+  }
+  for (let i = 0; i < 100; i++) {
+    stars.push({
+      x: random(levelData.levelWidth),
+      y: random(height),
+      size: random(2, 3),
+      brightness: random(150, 255),
+      layer: 2
+    });
+  }
+  nebulae = [];
+  for (let i = 0; i < 10; i++) {
+    nebulae.push({
+      x: random(levelData.levelWidth),
+      y: random(height / 2),
+      size: random(100, 300),
+      color: color(random(100, 200), 0, random(100, 200), 50)
+    });
+  }
+  planets = [];
+  for (let i = 0; i < 3; i++) {
+    planets.push({
+      x: random(levelData.levelWidth),
+      y: random(100, 300),
+      size: random(50, 100),
+      color: color(random(50, 150), random(50, 150), random(100, 200))
+    });
+  }
+}
+
+function draw() {
+  if (gameState === 'menu') {
+    drawMenu();
+  } else if (gameState === 'levelSelect') {
+    drawLevelSelect();
+  } else if (gameState === 'highScores') {
+    drawHighScores();
+  } else if (gameState === 'settings') {
+    drawSettings();
+  } else if (gameState === 'playing') {
+    drawGame();
+  } else if (gameState === 'levelComplete') {
+    drawLevelComplete();
+  } else if (gameState === 'gameOver') {
+    drawGameOver();
+  }
+}
+
+function drawMenu() {
+  background(26, 26, 46);
+  textAlign(CENTER);
+  textFont('Courier New');
+  
+  fill(255);
+  textSize(48);
+  text('Starlight Wanderer', width / 2, 100);
+  
+  let buttonWidth = 200;
+  let buttonHeight = 50;
+  let buttonY = 200;
+  
+  fill(100, 150, 255, 200);
+  rect(width / 2 - buttonWidth / 2, buttonY, buttonWidth, buttonHeight);
+  fill(255);
+  textSize(20);
+  text('Start Game', width / 2, buttonY + 35);
+  
+  fill(100, 150, 255, 200);
+  rect(width / 2 - buttonWidth / 2, buttonY + 70, buttonWidth, buttonHeight);
+  fill(255);
+  text('High Scores', width / 2, buttonY + 105);
+  
+  fill(100, 150, 255, 200);
+  rect(width / 2 - buttonWidth / 2, buttonY + 140, buttonWidth, buttonHeight);
+  fill(255);
+  text('Settings', width / 2, buttonY + 175);
+  
+  textSize(16);
+  textAlign(LEFT);
+  text(`Volume: ${floor(volume * 100)}%`, width / 2 - 100, buttonY + 220);
+  stroke(255);
+  line(width / 2 - 100, buttonY + 240, width / 2 + 100, buttonY + 240);
+  fill(255);
+  noStroke();
+  ellipse(width / 2 - 100 + volume * 200, buttonY + 240, 10, 10);
+}
+
+function drawLevelSelect() {
+  background(26, 26, 46);
+  textAlign(CENTER);
+  textFont('Courier New');
+  
+  fill(255);
+  textSize(32);
+  text('Select Level', width / 2, 100);
+  
+  let buttonWidth = 100;
+  let buttonHeight = 50;
+  let unlocked = localStorage.getItem('unlockedLevel') ? parseInt(localStorage.getItem('unlockedLevel')) : 1;
+  
+  for (let i = 1; i <= maxLevel; i++) {
+    if (i <= unlocked) {
+      fill(100, 150, 255, 200);
+    } else {
+      fill(100, 100, 100, 100);
+    }
+    rect(width / 2 - buttonWidth / 2, 150 + i * 70, buttonWidth, buttonHeight);
+    fill(255);
+    textSize(20);
+    text(`Level ${i}`, width / 2, 150 + i * 70 + 35);
+  }
+}
+
+function drawHighScores() {
+  background(26, 26, 46);
+  textAlign(CENTER);
+  textFont('Courier New');
+  
+  fill(255);
+  textSize(32);
+  text('High Scores', width / 2, 100);
+  
+  textSize(20);
+  for (let i = 0; i < 5; i++) {
+    let scoreText = highScores[i] ? highScores[i] : '-';
+    text(`${i + 1}. ${scoreText}`, width / 2, 150 + i * 50);
+  }
+  
+  textSize(16);
+  text('Click to Return', width / 2, height - 50);
+}
+
+function drawSettings() {
+  background(26, 26, 46);
+  textAlign(CENTER);
+  textFont('Courier New');
+  
+  fill(255);
+  textSize(32);
+  text('Settings', width / 2, 100);
+  
+  textSize(16);
+  textAlign(LEFT);
+  text(`Volume: ${floor(volume * 100)}%`, width / 2 - 100, 200);
+  stroke(255);
+  line(width / 2 - 100, 220, width / 2 + 100, 220);
+  fill(255);
+  noStroke();
+  ellipse(width / 2 - 100 + volume * 200, 220, 10, 10);
+  
+  textAlign(CENTER);
+  textSize(16);
+  text('Click to Return', width / 2, height - 50);
+}
+
+function drawGame() {
+  let topColor = color(10, 10, 30);
+  let bottomColor = color(50, 20, 80);
+  for (let y = 0; y < height; y++) {
+    let inter = map(y, 0, height, 0, 1);
+    let c = lerpColor(topColor, bottomColor, inter);
+    stroke(c);
+    line(0, y, width, y);
+  }
+  
+  cameraX = constrain(player.x - width / 2 + player.width / 2, 0, levels[currentLevel - 1].levelWidth - width);
+  translate(-cameraX, 0);
+  
+  push();
+  translate(cameraX * 0.2, 0);
+  for (let star of stars.filter(s => s.layer === 1)) {
+    noStroke();
+    fill(255, 255, 255, star.brightness);
+    ellipse(star.x, star.y, star.size, star.size);
+  }
+  pop();
+  
+  push();
+  translate(cameraX *
+
+ 0.5, 0);
+  for (let nebula of nebulae) {
+    noStroke();
+    fill(nebula.color);
+    ellipse(nebula.x, nebula.y, nebula.size, nebula.size * 0.6);
+  }
+  for (let planet of planets) {
+    noStroke();
+    fill(planet.color);
+    ellipse(planet.x, planet.y, planet.size, planet.size);
+    if (random() < 0.5) {
+      stroke(255, 100);
+      noFill();
+      ellipse(planet.x, planet.y, planet.size * 1.2, planet.size * 0.8);
+    }
+  }
+  for (let star of stars.filter(s => s.layer === 2)) {
+    noStroke();
+    fill(255, 255, 255, star.brightness);
+    ellipse(star.x, star.y, star.size, star.size);
+  }
+  pop();
+  
+  endMarker.show();
+  
+  if (boss) {
+    boss.update();
+    boss.show();
+    if (!player.invincible && boss.collidesWith(player) && gameState === 'playing') {
+      player.health -= 20;
+      createParticles(player.x + player.width / 2, player.y + player.height / 2, 'hit');
+      if (player.health <= 0) {
+        gameState = 'gameOver';
+      }
+    }
+  }
+  
+  for (let i = enemies.length - 1; i >= 0; i--) {
+    enemies[i].update();
+    enemies[i].show();
+    if (!player.invincible && enemies[i].collidesWith(player) && gameState === 'playing') {
+      player.health -= 10;
+      createParticles(player.x + player.width / 2, player.y + player.height / 2, 'hit');
+      if (player.health <= 0) {
+        gameState = 'gameOver';
+      }
+    }
+  }
+  
+  for (let i = projectiles.length - 1; i >= 0; i--) {
+    projectiles[i].update();
+    projectiles[i].show();
+    let hit = false;
+    if (boss && projectiles[i].collidesWith(boss)) {
+      boss.health -= 10;
+      createParticles(boss.x + boss.width / 2, boss.y + boss.height / 2, 'hit');
+      hit = true;
+      if (boss.health <= 0) {
+        createParticles(boss.x + boss.width / 2, boss.y + boss.height / 2, 'explosion');
+        boss = null;
+        score += 50;
+      }
+    }
+    for (let j = enemies.length - 1; j >= 0; j--) {
+      if (projectiles[i].collidesWith(enemies[j])) {
+        createParticles(enemies[j].x + enemies[j].width / 2, enemies[j].y + enemies[j].height / 2, 'explosion');
+        enemies.splice(j, 1);
+        hit = true;
+        score += 5;
+      }
+    }
+    if (hit || projectiles[i].offScreen()) {
+      projectiles.splice(i, 1);
+    }
+  }
+  
+  for (let platform of platforms) {
+    platform.show();
+  }
+  
+  for (let i = orbs.length - 1; i >= 0; i--) {
+    orbs[i].show();
+    if (orbs[i].collected(player)) {
+      createParticles(orbs[i].x, orbs[i].y, 'collect');
+      orbs.splice(i, 1);
+      score += 10;
+    }
+  }
+  
+  for (let i = powerUps.length - 1; i >= 0; i--) {
+    powerUps[i].show();
+    if (powerUps[i].collected(player)) {
+      createParticles(powerUps[i].x, powerUps[i].y, 'power');
+      powerUps[i].applyEffect(player);
+      powerUps.splice(i, 1);
+    }
+  }
+  
+  for (let i = particles.length - 1; i >= 0; i--) {
+    particles[i].update();
+    particles[i].show();
+    if (particles[i].lifespan <= 0) {
+      particles.splice(i, 1);
+    }
+  }
+  
+  player.update();
+  player.show();
+  
+  if (player.x > levels[currentLevel - 1].levelWidth - 50 && (!boss || boss.health <= 0)) {
+    gameState = 'levelComplete';
+    if (currentLevel === maxLevel) {
+      highScores.push(score);
+      highScores.sort((a, b) => b - a);
+      highScores = highScores.slice(0, 5);
+      localStorage.setItem('highScores', JSON.stringify(highScores));
+    }
+    localStorage.setItem('unlockedLevel', max(currentLevel + 1, localStorage.getItem('unlockedLevel') || 1));
+  }
+  
+  if (player.y > height) {
+    gameState = 'gameOver';
+  }
+  
+  translate(cameraX, 0);
+  
+  // HUD
+  noStroke();
+  fill(100, 100, 100);
+  rect(10, 10, 100, 10);
+  fill(0, 255, 0);
+  rect(10, 10, player.health, 10);
+  
+  if (player.doubleJump) {
+    fill(255, 255, 0);
+    rect(10, 25, 100, 5);
+  }
+  if (player.invincible) {
+    fill(255, 0, 255);
+    rect(10, 35, map(player.invincibilityTimer, 0, 300, 0, 100), 5);
+  }
+  
+  textAlign(LEFT);
+  textSize(16);
+  fill(255);
+  textFont('Courier New');
+  text(`Score: ${score}`, 10, 55);
+  
+  let mapWidth = 100;
+  let mapHeight = 40;
+  fill(0, 0, 0, 100);
+  rect(width - mapWidth - 10, height - mapHeight - 10, mapWidth, mapHeight);
+  let levelWidth = levels[currentLevel - 1].levelWidth;
+  fill(100, 150, 255);
+  for (let p of platforms) {
+    let mapX = width - mapWidth - 10 + (p.x / levelWidth) * mapWidth;
+    let mapY = height - mapHeight - 10 + (p.y / height) * mapHeight;
+    let mapW = (p.width / levelWidth) * mapWidth;
+    let mapH = (p.height / height) * mapHeight;
+    rect(mapX, mapY, mapW, mapH);
+  }
+  fill(255, 204, 255);
+  let playerMapX = width - mapWidth - 10 + (player.x / levelWidth) * mapWidth;
+  let playerMapY = height - mapHeight - 10 + (player.y / height) * mapHeight;
+  ellipse(playerMapX, playerMapY, 3, 3);
+  fill(0, 255, 0);
+  let endMapX = width - mapWidth - 10 + (endMarker.x / levelWidth) * mapWidth;
+  let endMapY = height - mapHeight - 10 + (endMarker.y / height) * mapHeight;
+  rect(endMapX, endMapY, 2, 4);
+}
+
+function drawLevelComplete() {
+  background(26, 26, 46);
+  textAlign(CENTER);
+  textFont('Courier New');
+  fill(255);
+  textSize(32);
+  text(`Level ${currentLevel} Complete!`, width / 2, height / 2);
+  textSize(16);
+  text('Score: ' + score, width / 2, height / 2 + 40);
+  text('Press ENTER to Continue', width / 2, height / 2 + 80);
+}
+
+function drawGameOver() {
+  background(26, 26, 46);
+  textAlign(CENTER);
+  textFont('Courier New');
+  fill(255);
+  textSize(32);
+  text('Game Over!', width / 2, height / 2);
+  textSize(16);
+  text('Score: ' + score, width / 2, height / 2 + 40);
+  text('Press ENTER to Restart', width / 2, height / 2 + 80);
+}
+
+function mousePressed() {
+  if (gameState === 'menu') {
+    let buttonWidth = 200;
+    let buttonHeight = 50;
+    let buttonY = 200;
+    if (mouseX > width / 2 - buttonWidth / 2 && mouseX < width / 2 + buttonWidth / 2) {
+      if (mouseY > buttonY && mouseY < buttonY + buttonHeight) {
+        gameState = 'levelSelect';
+      } else if (mouseY > buttonY + 70 && mouseY < buttonY + 70 + buttonHeight) {
+        gameState = 'highScores';
+      } else if (mouseY > buttonY + 140 && mouseY < buttonY + 140 + buttonHeight) {
+        gameState = 'settings';
+      }
+    }
+    if (mouseY > buttonY + 230 && mouseY < buttonY + 250 && mouseX > width / 2 - 100 && mouseX < width / 2 + 100) {
+      volume = (mouseX - (width / 2 - 100)) / 200;
+      volume = constrain(volume, 0, 1);
+    }
+  } else if (gameState === 'levelSelect') {
+    let buttonWidth = 100;
+    let buttonHeight = 50;
+    let unlocked = localStorage.getItem('unlockedLevel') ? parseInt(localStorage.getItem('unlockedLevel')) : 1;
+    for (let i = 1; i <= maxLevel; i++) {
+      if (mouseX > width / 2 - buttonWidth / 2 && mouseX < width / 2 + buttonWidth / 2 &&
+          mouseY > 150 + i * 70 && mouseY < 150 + i * 70 + buttonHeight && i <= unlocked) {
+        currentLevel = i;
+        gameState = 'playing';
+        score = 0;
+        loadLevel(currentLevel);
+      }
+    }
+  } else if (gameState === 'highScores' || gameState === 'settings') {
+    gameState = 'menu';
+  }
+}
+
+function keyPressed() {
+  if (gameState === 'playing') {
+    if (keyCode === UP_ARROW) {
+      if (player.onGround) {
+        player.jump();
+      } else if (player.doubleJump && player.jumpCount < 2) {
+        player.vy = player.jumpStrength;
+        player.jumpCount++;
+        createParticles(player.x + player.width / 2, player.y + player.height, 'jump');
+      }
+    }
+    if (keyCode === 32) {
+      player.shoot();
+    }
+  }
+  if ((gameState === 'levelComplete' || gameState === 'gameOver') && keyCode === ENTER) {
+    if (gameState === 'levelComplete' && currentLevel < maxLevel) {
+      currentLevel++;
+      gameState = 'playing';
+      score = 0;
+      loadLevel(currentLevel);
+    } else {
+      gameState = 'menu';
+      currentLevel = 1;
+      score = 0;
+      loadLevel(currentLevel);
+    }
+  }
+}
+
+class Player {
+  constructor() {
+    this.x = 100;
+    this.y = height - 60;
+    this.vy = 0;
+    this.vx = 0;
+    this.width = 16;
+    this.height = 32;
+    this.onGround = false;
+    this.gravity = 0.6;
+    this.jumpStrength = -12;
+    this.speed = 4;
+    this.frame = 0;
+    this.health = 100;
+    this.facingRight = true;
+    this.doubleJump = false;
+    this.invincible = false;
+    this.invincibilityTimer = 0;
+    this.jumpCount = 0;
+  }
+  
+  update() {
+    this.vx = 0;
+    if (keyIsDown(LEFT_ARROW)) {
+      this.vx = -this.speed;
+      this.facingRight = false;
+    }
+    if (keyIsDown(RIGHT_ARROW)) {
+      this.vx = this.speed;
+      this.facingRight = true;
+    }
+    
+    this.x += this.vx;
+    this.x = constrain(this.x, 0, levels[currentLevel - 1].levelWidth - this.width);
+    
+    this.vy += this.gravity;
+    this.y += this.vy;
+    
+    this.onGround = false;
+    for (let platform of platforms) {
+      if (this.x + this.width > platform.x && this.x < platform.x + platform.width &&
+          this.y + this.height > platform.y && this.y < platform.y + platform.height + this.vy &&
+          this.vy >= 0) {
+        this.y = platform.y - this.height;
+        this.vy = 0;
+        this.onGround = true;
+        this.jumpCount = 0;
+      }
+    }
+    
+    if (frameCount % 10 === 0 && abs(this.vx) > 0) {
+      this.frame = (this.frame + 1) % 4;
+    }
+    
+    if (this.invincibilityTimer > 0) {
+      this.invincibilityTimer--;
+      if (this.invincibilityTimer <= 0) {
+        this.invincible = false;
+      }
+    }
+  }
+  
+  jump() {
+    this.vy = this.jumpStrength;
+    this.onGround = false;
+    this.jumpCount = 1;
+    createParticles(this.x + this.width / 2, this.y + this.height, 'jump');
+  }
+  
+  shoot() {
+    projectiles.push(new Projectile(this.x + this.width / 2, this.y + this.height / 2, this.facingRight ? 8 : -8));
+    createParticles(this.x + this.width / 2, this.y + this.height / 2, 'shoot');
+  }
+  
+  show() {
+    if (this.invincible && frameCount % 10 < 5) return;
+    
+    noStroke();
+    fill(200, 100, 255);
+    rect(this.x + 2, this.y + 16, 12, 16);
+    
+    fill(255, 204, 255);
+    ellipse(this.x + 8, this.y + 8, 12, 12);
+    
+    fill(0);
+    rect(this.x + (this.facingRight ? 4 : 10), this.y + 6, 2, 2);
+    rect(this.x + (this.facingRight ? 10 : 4), this.y + 6, 2, 2);
+    
+    fill(150, 50, 200);
+    rect(this.x, this.y + 18 + sin(frameCount * 0.1) * 2, 4, 8);
+    rect(this.x + 12, this.y + 18 - sin(frameCount * 0.1) * 2, 4, 8);
+    
+    fill(150, 50, 200);
+    rect(this.x + 4, this.y + 28 + (this.onGround && abs(this.vx) > 0 ? sin(frameCount * 0.2) * 2 : 0), 4, 8);
+    rect(this.x + 8, this.y + 28 - (this.onGround && abs(this.vx) > 0 ? sin(frameCount * 0.2) * 2 : 0), 4, 8);
+  }
+}
+
+class Platform {
+  constructor(x, y, width, height, type) {
+    this.x = x;
+    this.y = y;
+    this.width = width;
+    this.height = height;
+    this.type = type;
+  }
+  
+  show() {
+    noStroke();
+    if (this.type === 'ground') {
+      fill(80, 60, 120);
+      rect(this.x, this.y, this.width, this.height);
+      for (let i = 0; i < this.width; i += 20) {
+        fill(100, 200, 100, 150);
+        triangle(this.x + i, this.y, this.x + i + 10, this.y - 10, this.x + i + 20, this.y);
+      }
+    } else {
+      fill(100, 150, 255, 200);
+      rect(this.x, this.y, this.width, this.height);
+      fill(200, 255, 255, 100);
+      triangle(this.x + 10, this.y, this.x + 20, this.y - 15, this.x + 30, this.y);
+    }
+  }
+}
+
+class Orb {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.size = 10;
+  }
+  
+  show() {
+    noStroke();
+    fill(255, 215, 0, 200 + sin(frameCount * 0.1) * 55);
+    ellipse(this.x, this.y, this.size, this.size);
+    stroke(255, 215, 0, 100);
+    noFill();
+    ellipse(this.x, this.y, this.size + sin(frameCount * 0.2) * 5, this.size + sin(frameCount * 0.2) * 5);
+  }
+  
+  collected(player) {
+    let d = dist(this.x, this.y, player.x + player.width / 2, player.y + player.height / 2);
+    return d < this.size / 2 + player.width / 2;
+  }
+}
+
+class WarriorEnemy {
+  constructor(x, y, speed) {
+    this.x = x;
+    this.y = y;
+    this.speed = speed;
+    this.offset = random(TWO_PI);
+    this.width = 30;
+    this.height = 50;
+  }
+  
+  update() {
+    this.x += this.speed;
+    this.y += sin(frameCount * 0.05 + this.offset) * 0.5;
+    if (this.x > levels[currentLevel - 1].levelWidth + 50) this.x = -50;
+  }
+  
+  show() {
+    noStroke();
+    fill(0, 0, 0, 100);
+    rect(this.x + 10, this.y + 20 + sin(frameCount * 0.1) * 2, 10, 30);
+    ellipse(this.x + 15, this.y + 15, 10, 10);
+    rect(this.x + 20 + cos(frameCount * 0.2) * 5, this.y + 25, 20, 2);
+    for (let i = 0; i < 5; i++) {
+      fill(0, 0, 0, 100 - i * 20);
+      ellipse(this.x - i * 5, this.y + 25 + sin(frameCount * 0.1 + i) * 5, 8 - i, 8 - i);
+    }
+  }
+  
+  collidesWith(other) {
+    return (other.x < this.x + this.width &&
+            other.x + other.width > this.x &&
+            other.y < this.y + this.height &&
+            other.y + other.height > this.y);
+  }
+}
+
+class OrbEnemy {
+  constructor(x, y, speed) {
+    this.x = x;
+    this.y = y;
+    this.speed = speed;
+    this.offset = random(TWO_PI);
+    this.size = 20;
+    this.width = 20;
+    this.height = 20;
+  }
+  
+  update() {
+    this.x += cos(frameCount * 0.02 + this.offset) * this.speed;
+    this.y += sin(frameCount * 0.02 + this.offset) * this.speed;
+    if (this.x > levels[currentLevel - 1].levelWidth + 50) this.x = -50;
+    if (this.x < -50) this.x = levels[currentLevel - 1].levelWidth + 50;
+  }
+  
+  show() {
+    noStroke();
+    fill(255, 0, 0, 150 + sin(frameCount * 0.1) * 50);
+    ellipse(this.x, this.y, this.size + sin(frameCount * 0.15) * 4, this.size + sin(frameCount * 0.15) * 4);
+  }
+  
+  collidesWith(other) {
+    let d = dist(this.x, this.y, other.x + other.width / 2, other.y + other.height / 2);
+    return d < this.size / 2 + other.width / 2;
+  }
+}
+
+class Boss {
+  constructor(x, y, health) {
+    this.x = x;
+    this.y = y;
+    this.health = health;
+    this.width = 60;
+    this.height = 100;
+    this.attackTimer = 0;
+    this.attackInterval = 120;
+  }
+  
+  update() {
+    this.attackTimer++;
+    if (this.attackTimer >= this.attackInterval) {
+      this.attackTimer = 0;
+      projectiles.push(new Projectile(this.x, this.y + this.height / 2, -8));
+      createParticles(this.x, this.y + this.height / 2, 'shoot');
+    }
+  }
+  
+  show() {
+    noStroke();
+    fill(100, 0, 100, 150);
+    rect(this.x + 10, this.y + 20, 40, 80);
+    ellipse(this.x + 30, this.y + 10, 20, 20);
+    fill(255, 0, 0);
+    rect(this.x + 40 + cos(frameCount * 0.2) * 10, this.y + 30, 30, 4);
+    for (let i = 0; i < 7; i++) {
+      fill(100, 0, 100, 150 - i * 20);
+      ellipse(this.x - i * 10, this.y + 50 + sin(frameCount * 0.1 + i) * 5, 12 - i, 12 - i);
+    }
+    fill(255, 0, 0);
+    rect(this.x, this.y - 20, map(this.health, 0, 100, 0, 60), 5);
+  }
+  
+  collidesWith(other) {
+    return (other.x < this.x + this.width &&
+            other.x + other.width > this.x &&
+            other.y < this.y + this.height &&
+            other.y + other.height > this.y);
+  }
+}
+
+class Projectile {
+  constructor(x, y, vx) {
+    this.x = x;
+    this.y = y;
+    this.vx = vx;
+    this.size = 5;
+  }
+  
+  update() {
+    this.x += this.vx;
+  }
+  
+  show() {
+    noStroke();
+    fill(0, 255, 255);
+    ellipse(this.x, this.y, this.size, this.size);
+    for (let i = 1; i < 3; i++) {
+      fill(0, 255, 255, 255 - i * 80);
+      ellipse(this.x - this.vx * i * 0.5, this.y, this.size - i, this.size - i);
+    }
+  }
+  
+  offScreen() {
+    return this.x < 0 || this.x > levels[currentLevel - 1].levelWidth;
+  }
+  
+  collidesWith(entity) {
+    if (entity instanceof WarriorEnemy || entity instanceof Boss) {
+      return (this.x < entity.x + entity.width &&
+              this.x + this.size > entity.x &&
+              this.y < entity.y + entity.height &&
+              this.y + this.size > entity.y);
+    } else if (entity instanceof OrbEnemy) {
+      let d = dist(this.x, this.y, entity.x, entity.y);
+      return d < this.size / 2 + entity.size / 2;
+    }
+    return false;
+  }
+}
+
+class EndMarker {
+  constructor(x, y) {
+    this.x = x;
+    this.y = y;
+    this.width = 50;
+    this.height = 100;
+  }
+  
+  show() {
+    noStroke();
+    fill(0, 255, 0, 150 + sin(frameCount * 0.05) * 100);
+    rect(this.x, this.y, this.width, this.height);
+    for (let i = 0; i < 5; i++) {
+      let angle = frameCount * 0.1 + i * TWO_PI / 5;
+      fill(255, 255, 0, 200);
+      ellipse(this.x + this.width / 2 + cos(angle) * 30, this.y + this.height / 2 + sin(angle) * 30, 5, 5);
+    }
+    fill(255);
+    textAlign(CENTER);
+    textSize(16);
+    text('END', this.x + this.width / 2, this.y + this.height / 2);
+  }
+}
+
+class PowerUp {
+  constructor(x, y, type) {
+    this.x = x;
+    this.y = y;
+    this.size = 12;
+    this.type = type;
+  }
+  
+  show() {
+    noStroke();
+    let c;
+    if (this.type === 'health') c = color(0, 255, 0);
+    else if (this.type === 'doubleJump') c = color(255, 255, 0);
+    else c = color(255, 0, 255);
+    fill(c, 200 + sin(frameCount * 0.1) * 55);
+    rect(this.x - this.size / 2, this.y - this.size / 2, this.size, this.size);
+    stroke(c, 100);
+    noFill();
+    push();
+    translate(this.x, this.y);
+    rotate(frameCount * 0.05);
+    ellipse(0, 0, this.size * 1.5, this.size * 1.5);
+    pop();
+  }
+  
+  collected(player) {
+    let d = dist(this.x, this.y, player.x + player.width / 2, player.y + player.height / 2);
+    return d < this.size / 2 + player.width / 2;
+  }
+  
+  applyEffect(player) {
+    if (this.type === 'health') {
+      player.health = min(player.health + 50, 100);
+    } else if (this.type === 'doubleJump') {
+      player.doubleJump = true;
+    } else if (this.type === 'invincibility') {
+      player.invincible = true;
+      player.invincibilityTimer = 300;
+    }
+  }
+}
+
+class Particle {
+  constructor(x, y, vx, vy, size, color, lifespan) {
+    this.x = x;
+    this.y = y;
+    this.vx = vx;
+    this.vy = vy;
+    this.size = size;
+    this.color = color;
+    this.lifespan = lifespan;
+  }
+  
+  update() {
+    this.x += this.vx;
+    this.y += this.vy;
+    this.vy += 0.1;
+    this.lifespan -= 2;
+  }
+  
+  show() {
+    noStroke();
+    fill(this.color, this.lifespan);
+    ellipse(this.x, this.y, this.size, this.size);
+  }
+}
+
+function createParticles(x, y, type) {
+  let num = 10;
+  let c;
+  if (type === 'collect') c = color(255, 215, 0);
+  else if (type === 'power') c = color(255, 0, 255);
+  else if (type === 'hit') c = color(255, 0, 0);
+  else if (type === 'explosion') c = color(255, 100, 0);
+  else if (type === 'jump') c = color(0, 255, 255);
+  else if (type === 'shoot') c = color(0, 255, 0);
+  
+  for (let i = 0; i < num; i++) {
+    let angle = random(TWO_PI);
+    let speed = random(1, 3);
+    particles.push(new Particle(x, y, cos(angle) * speed, sin(angle) * speed, random(2, 5), c, random(100, 200)));
+  }
+}
+</script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'976e38293b80afa1',t:'MTc1NjQ5MzI3Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
